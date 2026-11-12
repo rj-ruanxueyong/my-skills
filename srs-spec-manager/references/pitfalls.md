@@ -132,4 +132,26 @@ srs规格id：
 
 > 复用本文档结论后同类任务预计可压缩到 ~20 min。新实测数据请更新此表。
 
+---
+
+## 七、SRS bug 判定与状态缓存分流（srs-state.json）
+
+- **状态文件**：`srs-spec-manager/tmp/srs-state.json`（相对 skill 目录的 `./tmp/srs-state.json`），
+  以 bugId 为 key 的 JSON 对象；字段：`bugId`（BUGID）、`projectCode`（项目编号）、
+  `documentName`（文档名称）、`dataTable`（数据表）、`documentInfoUrl`（文档信息链接）、
+  `submitter`（文档提交负责人）、`reviewStatus`（评审表状态）。运行时无则新建，命中时只覆盖
+  `submitter`、`reviewStatus` 两项（其余字段沿用缓存）。
+- **SRS bug 判定**：严格参考 `功能SRS设计规范.md`「SRS BUG规范 → 提BUG规范」——
+  BUG 标题含 `【SRS专项】` 前缀，或 `BUG简介`/`日志信息` 出现 `srs规格id`、
+  `修改规格描述`、`覆盖产品` 任一即判定为 SRS bug；全都不含则判定非 SRS bug 并退出。
+- **评审表状态字典**（PMS 评审单 formStatus）：`TEMPORARY`=未发布、`PUBLISHED`=评审中、
+  `PASSED`=评审通过、`DISCARDED`=废弃；「评审中」即 `PUBLISHED`。
+  读取接口：`POST /review/form/load_review_form_list.jhtml`（projectId/rows/page）→ rows[].formStatus。
+- **本人判定**：本人 = PMS 当前登录用户（文档权限申请的 `applyUserId` 对应姓名，如 2767），
+  与页面「提交负责人」姓名比对，不一致即「非本人」。
+- **飞书 IM 催办 / 请求转负责人**：
+  `lark-cli contact +search-user <提交负责人姓名>` 取 open_id →
+  `lark-cli im +messages-send --user-id <open_id> --msg-type text --content "<文档信息链接> + 文案"`。
+  文案两种：评审中 → 「请完成表单入库」；负责人非本人 → 「请将文档提交负责人转给本人」。
+
 
