@@ -1,0 +1,18 @@
+# srs-spec-manager 配置模板
+# 使用：复制为 config/config.yaml（该真实文件已 gitignore，不入库）
+# 密码不存这里！密码密文存 config/secret.txt（DPAPI，绑定本机当前用户）
+
+account: ruanxueyong        # SSO 账号 = 公司邮箱前缀（登录页提示：去掉 v- 前缀的特殊情况以页面提示为准）
+on_captcha: notify          # 出现验证码/滑块/二次校验时的行为：notify=截图+停止 | abort=直接退出
+
+targets:
+  pms:
+    service: "http://pms.ruijie.com.cn/shiro-cas"
+    probe: "http://pms.ruijie.com.cn/project/my_list.jhtml?TYPE=LITE"
+  bugs:
+    service: "http://bugs.ruijie.com.cn/bug_switch/shiro-cas"
+    probe: "http://bugs.ruijie.com.cn/bug_switch/bug/main?bugId=1"
+
+login:
+  entry: "https://sid.ruijie.com.cn/login?service={service}"
+  timeout_ms: 30000

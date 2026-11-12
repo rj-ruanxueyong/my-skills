@@ -109,8 +109,14 @@ flowchart TD
 
 ### 1. 确认系统登录权限
 
-- 依次打开 http://bugs.ruijie.com.cn/ 与 http://pms.ruijie.com.cn/，判断是否落在登录页。
-- 需要登录时提醒用户在集成浏览器中完成登录，**等待登录完成后**再继续；不代填账号密码。
+- 优先用脚本自动登入并复用已保存凭证（授权一次后免授权）：
+  ```bash
+  python scripts/sso-login.py pms      # 或 bugs；会话失效时自动用 DPAPI 凭据代填
+  python scripts/sso-login.py pms --headed   # 有头模式，遇验证码/首次授权时人工接管
+  ```
+  退出码 `0`=已登录可直接继续；`2`=需人工（验证码/无凭据），转下方手动登录。
+- 兜底：依次打开 http://bugs.ruijie.com.cn/ 与 http://pms.ruijie.com.cn/，判断是否落在登录页；
+  需要登录时提醒用户在集成浏览器中完成登录，**等待登录完成后**再继续；不代填账号密码。
 - 两个系统均确认已登录后才进入后续步骤。
 
 ### 2. 由 bugId 获取项目编号与 SRS 规格ID（仅 BUG 定位模式）
