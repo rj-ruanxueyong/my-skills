@@ -1,0 +1,8 @@
+isso-auth/
+srs-tmp/
+tools/
+
+# srs-spec-manager 敏感文件（凭证/会话/真实配置）
+srs-spec-manager/.state/
+srs-spec-manager/config/config.yaml
+srs-spec-manager/config/secret.txt

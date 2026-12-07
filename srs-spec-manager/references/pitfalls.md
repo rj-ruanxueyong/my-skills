@@ -27,6 +27,15 @@
    作答（checkSwitch 逐项匹配，简写键名会拦截）；工作包遗留状态必须与
    「遗留BUG」（savebugid）一致（wbs 名含「遗留或delay的bug」⇔ savebugid=是）。
    校验失败提示在 Notiflix 弹窗中，也可直接调用页面校验函数读取返回值。
+6. **SSO 自动登入**：默认使用本地 `config/config.yaml` 的 `account` + DPAPI
+   `config/secret.txt` 密码，由 `scripts/sso-login.py` 自动代填，会话失效时自动重填；
+   登录成功判定以 CAS `SOURCEID_TGC` cookie 变化为准（URL/frame 跳转不可靠）。
+   改密码：编辑 `account` 后运行 `python scripts/set-secret.py`。不得要求用户在对话中提供明文密码。
+7. **sso-login 配置解析坑** [2026-12-06]：`config.yaml` 的 `account:` 行尾带注释
+   （如 `# SSO 账号 = 公司邮箱前缀...`），解析必须截断 `#` 之后内容，否则账号带注释文本
+   导致 CAS 返回「用户名或密码错误」。另：Angular 登录页 fill 后需补发 `input` 事件并
+   短暂等待再提交；无头模式若被 sentinel 终端合规检测（飞连）拦截，脚本返回 status=2，
+   改用 `--headed` 或集成浏览器。
 
 ---
 
@@ -86,6 +95,12 @@
 - 申请页字段：reviewSubject、expectFinishDate、relationBugIds、summaryOfChanges（变更简述）、reviewContent（内容概述，填 bugId 链接）、ccUserChooser。
 - 添加评审对象：`POST /review/form/related/documents.jhtml` 参数必须数组编码 `includingDocIds%5B%5D=<docId>`（传 `includingDocIds=<id>` 报 MyBatis not iterable），随后 `_relatedDocumentHandler.appendExpectDocument(row)` 渲染。
 - 角色惯例查询：文档自身历史评审单（同文档 RF 单）`/review/review_user/get_review_user_role.jhtml?reviewFormId=<id>` 取历史角色→人员映射。
+
+### 2.4 评审人必须包含 BUG 负责人 [2026-12-06]
+- BUG 定位模式发起评审时，除必选角色人员外，还必须把 BUG 页「负责人」加入评审人。
+- 添加后必须读回确认：`$('#_REFDOC_REVIEW_USERS_<entityId>').userchooser('getItems')`
+  中存在该用户；提交时 `params.reviewObjects` 的 reviewUsers 必须包含该 user。
+- BUG 负责人即本人时无需重复添加。
 
 ## 三、bitable / lark-cli 速查
 

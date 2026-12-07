@@ -39,7 +39,10 @@ def load_config():
 
     def get(pattern):
         m = re.search(pattern, text, re.M)
-        return m.group(1).strip().strip("'\"") if m else None
+        if not m:
+            return None
+        # 去掉行尾注释，否则 account 会带上 "  # SSO 账号 = ..." 导致登录被拒
+        return m.group(1).split("#", 1)[0].strip().strip("'\"")
 
     timeout = get(r"^ {2}timeout_ms:\s*(\d+)$") or "30000"
     return {
@@ -93,6 +96,16 @@ CAPTCHA_SEL = [
 
 def is_sid(u):
     return SID_HOST in u
+
+
+def is_compliance(page, u):
+    """SSO 通过后可能被终端合规检测（飞连）拦截，此时并非登录失败。"""
+    if "sentinel.ruijie.com.cn" in u:
+        return True
+    try:
+        return "终端合规性检测" in page.locator("body").inner_text()
+    except Exception:
+        return False
 
 
 def _get_tgc(context):
@@ -186,7 +199,10 @@ def main():
             page.wait_for_timeout(2500)  # 给 CAS 回跳留时间
             url = page.url
 
-            if not is_sid(url):
+            if is_compliance(page, url):
+                status = 2
+                note = "blocked by terminal compliance (feilian/飞连) — use --headed or the integrated browser"
+            elif not is_sid(url):
                 status = 0
                 note = f"session alive: {url}"
             else:
@@ -198,7 +214,10 @@ def main():
                             page.goto(tgt["probe"], wait_until="domcontentloaded")
                             page.wait_for_timeout(3000)
                             url = page.url
-                            if not is_sid(url):
+                            if is_compliance(page, url):
+                                status = 2
+                                note = "blocked by terminal compliance (feilian/飞连)"
+                            elif not is_sid(url):
                                 status = 0
                                 note = "manual login ok"
                             else:
@@ -230,13 +249,22 @@ def main():
                         status = 2
                         note = "captcha present on login page"
                     else:
+                        # Angular 受控表单：fill 后必须补发 input 事件并等待模型同步，
+                        # 否则提交的是空密码（表现为「用户名或密码错误」）
                         page.locator("#nameInput").fill(cfg["account"])
-                        page.locator("input[type=password]:visible").fill(password)
+                        pw_input = page.locator("input[type=password]:visible")
+                        pw_input.fill(password)
+                        page.locator("#nameInput").dispatch_event("input")
+                        pw_input.dispatch_event("input")
+                        page.wait_for_timeout(500)
                         page.locator("#submitBtn").click()
                         page.wait_for_timeout(4000)
                         url = page.url
 
-                        if not is_sid(url):
+                        if is_compliance(page, url):
+                            status = 2
+                            note = "blocked by terminal compliance (feilian/飞连) — use --headed or the integrated browser"
+                        elif not is_sid(url):
                             status = 0
                             note = f"login ok: {url}"
                         else:
@@ -257,7 +285,10 @@ def main():
                         page.goto(tgt["probe"], wait_until="domcontentloaded")
                         page.wait_for_timeout(3000)
                         url = page.url
-                        if not is_sid(url):
+                        if is_compliance(page, url):
+                            status = 2
+                            note = "blocked by terminal compliance (feilian/飞连)"
+                        elif not is_sid(url):
                             status = 0
                             note = "manual login ok (after auto-fill fail)"
                         else:
